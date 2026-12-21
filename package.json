@@ -1,0 +1,35 @@
+{
+  "name": "lifedrop-server",
+  "version": "1.0.0",
+  "description": "LifeDrop Blood Donation Application Server",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js"
+  },
+  "keywords": [
+    "blood-donation",
+    "lifedrop",
+    "mongodb",
+    "express",
+    "better-auth"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.30",
+    "@google/genai": "^3.11.0",
+    "better-auth": "^1.7.30",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jose": "^6.3.1",
+    "mongodb": "^7.10.1",
+    "pdfkit": "^0.21.0",
+    "stripe": "^23.3.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
