@@ -126,6 +126,36 @@ router.get("/volunteer-stats", verifyToken, async (req, res) => {
   }
 });
 
+router.get("/contact-messages", verifyToken, async (req, res) => {
+  try {
+    const db = getDB();
+    const admin = await getAdmin(req.user.sub);
+
+    if (!admin) {
+      return res.status(403).json({
+        success: false,
+        message: "Only active admins can access contact messages",
+      });
+    }
+
+    const messages = await db.collection("contactMessages")
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    res.status(200).json({
+      success: true,
+      total: messages.length,
+      messages,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch contact messages",
+    });
+  }
+});
+
 router.get("/users", verifyToken, async (req, res) => {
   try {
     const db = getDB();

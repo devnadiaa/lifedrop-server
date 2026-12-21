@@ -5,7 +5,7 @@ const router = express.Router();
 
 router.post("/", async (req, res) => {
   try {
-    const { name, email, subject, message } = req.body;
+    const { name, email, subject, message, image } = req.body;
 
     if (
       typeof name !== "string" ||
@@ -25,7 +25,8 @@ router.post("/", async (req, res) => {
       name.length > 100 ||
       email.length > 150 ||
       message.length > 2000 ||
-      (subject && (typeof subject !== "string" || subject.length > 150))
+      (subject && (typeof subject !== "string" || subject.length > 150)) ||
+      (image && (typeof image !== "string" || image.length > 2000))
     ) {
       return res.status(400).json({
         success: false,
@@ -47,6 +48,7 @@ router.post("/", async (req, res) => {
     await db.collection("contactMessages").insertOne({
       name: name.trim(),
       email: email.trim().toLowerCase(),
+      image: typeof image === "string" ? image.trim() : "",
       subject: typeof subject === "string" ? subject.trim() : "",
       message: message.trim(),
       createdAt: new Date(),
