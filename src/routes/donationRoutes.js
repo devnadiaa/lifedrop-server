@@ -23,6 +23,8 @@ const allowedStatuses = [
   "canceled",
 ];
 
+const editableStatuses = ["pending", "inprogress"];
+
 const getActiveUser = async (req, res) => {
   const user = await getDB().collection("user").findOne({
     _id: new ObjectId(req.user.sub),
@@ -47,6 +49,51 @@ const getActiveUser = async (req, res) => {
   }
 
   return user;
+};
+
+const normalizeDonationTime = (time) => {
+  if (typeof time !== "string") {
+    return null;
+  }
+
+  const value = time.trim();
+
+  const twelveHourMatch = value.match(
+    /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i
+  );
+
+  if (twelveHourMatch) {
+    let hours = Number(twelveHourMatch[1]);
+    const minutes = Number(twelveHourMatch[2]);
+    const period = twelveHourMatch[3].toUpperCase();
+
+    if (
+      hours < 1 ||
+      hours > 12 ||
+      minutes < 0 ||
+      minutes > 59
+    ) {
+      return null;
+    }
+
+    if (period === "AM" && hours === 12) {
+      hours = 0;
+    } else if (period === "PM" && hours !== 12) {
+      hours += 12;
+    }
+
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  }
+
+  const twentyFourHourMatch = value.match(
+    /^([01]\d|2[0-3]):([0-5]\d)$/
+  );
+
+  if (twentyFourHourMatch) {
+    return value;
+  }
+
+  return null;
 };
 
 const validateDonationRequest = (data) => {
@@ -89,6 +136,10 @@ const validateDonationRequest = (data) => {
     return "Invalid donation date";
   }
 
+  if (normalizeDonationTime(data.donationTime) === null) {
+    return "Invalid donation time";
+  }
+
   if (
     data.requestMessage !== undefined &&
     typeof data.requestMessage !== "string"
@@ -107,9 +158,227 @@ const getDonationRequestFields = (data) => ({
   hospitalName: data.hospitalName.trim(),
   fullAddress: data.fullAddress.trim(),
   donationDate: data.donationDate,
-  donationTime: data.donationTime.trim(),
+  donationTime: normalizeDonationTime(data.donationTime),
   requestMessage: data.requestMessage?.trim() || "",
 });
+
+const getSafeDonationRequest = (request, user) => {
+  const safeRequest = { ...request };
+
+  if (user.role === "admin") {
+    return safeRequest;
+  }
+
+  if (user.role === "volunteer") {
+    delete safeRequest.requesterEmail;
+
+    if (safeRequest.status !== "inprogress") {
+      delete safeRequest.donorEmail;
+    }
+
+    return safeRequest;
+  }
+
+  const isRequester =
+    request.requesterId === user._id.toString();
+
+  if (isRequester) {
+    if (
+      ["inprogress", "done", "canceled"].includes(request.status) === false
+    ) {
+      safeRequest.donorId = null;
+      safeRequest.donorName = null;
+      safeRequest.donorEmail = null;
+    }
+
+    return safeRequest;
+  }
+
+  delete safeRequest.requesterEmail;
+  delete safeRequest.donorId;
+  delete safeRequest.donorName;
+  delete safeRequest.donorEmail;
+
+  return safeRequest;
+};
+
+const createDonationHistory = (
+  request,
+  donor,
+  assignmentId,
+  status = "inprogress"
+) => ({
+  assignmentId,
+  requestId: request._id.toString(),
+
+  donorId: donor._id.toString(),
+  donorName: donor.name,
+  donorEmail: donor.email,
+
+  requesterId: request.requesterId,
+  requesterName: request.requesterName,
+
+  recipientName: request.recipientName,
+  recipientBloodGroup: request.recipientBloodGroup,
+  recipientDistrict: request.recipientDistrict,
+  recipientUpazila: request.recipientUpazila,
+  hospitalName: request.hospitalName,
+  fullAddress: request.fullAddress,
+  donationDate: request.donationDate,
+  donationTime: request.donationTime,
+  requestMessage: request.requestMessage || "",
+
+  status,
+  acceptedAt: new Date(),
+  updatedAt: new Date(),
+});
+
+const updateDonationHistory = async (
+  request,
+  newStatus,
+  assignmentId = null
+) => {
+  const historyCollection = getDB().collection("donationHistory");
+
+  const requestId = request._id.toString();
+  const donorId = request.donorId;
+
+  let historyRecord = null;
+
+  if (assignmentId) {
+    historyRecord = await historyCollection.findOne({
+      assignmentId,
+    });
+  }
+
+  if (!historyRecord) {
+    historyRecord = await historyCollection.findOne(
+      {
+        requestId,
+        donorId,
+      },
+      {
+        sort: {
+          acceptedAt: -1,
+        },
+      }
+    );
+  }
+
+  if (!historyRecord) {
+    return false;
+  }
+
+  await historyCollection.updateOne(
+    {
+      _id: historyRecord._id,
+    },
+    {
+      $set: {
+        status: newStatus,
+        updatedAt: new Date(),
+      },
+    }
+  );
+
+  return true;
+};
+
+const backfillDonationHistory = async (donor) => {
+  const donationRequests = await getDB()
+    .collection("donationRequests")
+    .find({
+      donorId: donor._id.toString(),
+      status: { $in: ["inprogress", "done", "canceled"] },
+      requesterId: { $ne: donor._id.toString() },
+    })
+    .toArray();
+
+  const historyCollection = getDB().collection("donationHistory");
+
+  for (const request of donationRequests) {
+    const existingHistory = await historyCollection.findOne({
+      requestId: request._id.toString(),
+      donorId: donor._id.toString(),
+    });
+
+    if (existingHistory) {
+      continue;
+    }
+
+    const assignmentId =
+      request.assignmentId ||
+      `${request._id.toString()}-${donor._id.toString()}`;
+
+    await historyCollection.insertOne(
+      createDonationHistory(
+        request,
+        donor,
+        assignmentId,
+        request.status
+      )
+    );
+  }
+};
+
+const syncDonationHistory = async (donor) => {
+  const db = getDB();
+  const historyCollection = db.collection("donationHistory");
+  const requestCollection = db.collection("donationRequests");
+
+  const donationHistory = await historyCollection
+    .find({
+      donorId: donor._id.toString(),
+    })
+    .toArray();
+
+  for (const history of donationHistory) {
+    if (ObjectId.isValid(history.requestId) === false) {
+      continue;
+    }
+
+    const request = await requestCollection.findOne({
+      _id: new ObjectId(history.requestId),
+    });
+
+    if (!request) {
+      continue;
+    }
+
+    if (request.donorId !== history.donorId) {
+      continue;
+    }
+
+    if (
+      request.assignmentId &&
+      history.assignmentId !== request.assignmentId
+    ) {
+      continue;
+    }
+
+    if (
+      ["inprogress", "done", "canceled"].includes(request.status) === false
+    ) {
+      continue;
+    }
+
+    if (history.status === request.status) {
+      continue;
+    }
+
+    await historyCollection.updateOne(
+      {
+        _id: history._id,
+      },
+      {
+        $set: {
+          status: request.status,
+          updatedAt: new Date(),
+        },
+      }
+    );
+  }
+};
 
 router.get("/public", async (req, res) => {
   try {
@@ -119,6 +388,7 @@ router.get("/public", async (req, res) => {
         { status: "pending" },
         {
           projection: {
+            requesterId: 1,
             recipientName: 1,
             recipientBloodGroup: 1,
             recipientDistrict: 1,
@@ -176,31 +446,64 @@ router.get("/manage/all", verifyToken, async (req, res) => {
       query.status = status;
     }
 
-    const findOptions =
-      user.role === "admin"
-        ? {}
-        : {
-            projection: {
-              requesterEmail: 0,
-              donorEmail: 0,
-            },
-          };
-
     const donationRequests = await getDB()
       .collection("donationRequests")
-      .find(query, findOptions)
+      .find(query)
       .sort({ createdAt: -1 })
       .toArray();
 
+    const safeRequests = donationRequests.map((request) =>
+      getSafeDonationRequest(request, user)
+    );
+
     res.status(200).json({
       success: true,
-      total: donationRequests.length,
-      donationRequests,
+      total: safeRequests.length,
+      donationRequests: safeRequests,
     });
   } catch (error) {
     res.status(500).json({
       success: false,
       message: "Failed to fetch donation requests",
+    });
+  }
+});
+
+router.get("/history", verifyToken, async (req, res) => {
+  try {
+    const user = await getActiveUser(req, res);
+
+    if (!user) return;
+
+    if (user.role !== "donor") {
+      return res.status(403).json({
+        success: false,
+        message: "Only donors can view their donation history",
+      });
+    }
+
+    await backfillDonationHistory(user);
+    await syncDonationHistory(user);
+
+    const donationHistory = await getDB()
+      .collection("donationHistory")
+      .find({
+        donorId: user._id.toString(),
+      })
+      .sort({ acceptedAt: -1 })
+      .toArray();
+
+    res.status(200).json({
+      success: true,
+      total: donationHistory.length,
+      donationHistory,
+    });
+  } catch (error) {
+    console.error("Donation history error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch donation history",
     });
   }
 });
@@ -266,22 +569,11 @@ router.get("/:id", verifyToken, async (req, res) => {
 
     if (!user) return;
 
-    const projection =
-      user.role === "admin"
-        ? {}
-        : {
-            requesterEmail: 0,
-            donorEmail: 0,
-          };
-
     const donationRequest = await getDB()
       .collection("donationRequests")
-      .findOne(
-        {
-          _id: new ObjectId(req.params.id),
-        },
-        { projection }
-      );
+      .findOne({
+        _id: new ObjectId(req.params.id),
+      });
 
     if (!donationRequest) {
       return res.status(404).json({
@@ -290,9 +582,11 @@ router.get("/:id", verifyToken, async (req, res) => {
       });
     }
 
+    const safeRequest = getSafeDonationRequest(donationRequest, user);
+
     res.status(200).json({
       success: true,
-      donationRequest,
+      donationRequest: safeRequest,
     });
   } catch (error) {
     res.status(500).json({
@@ -332,6 +626,7 @@ router.post("/", verifyToken, async (req, res) => {
       donorId: null,
       donorName: null,
       donorEmail: null,
+      assignmentId: null,
       status: "pending",
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -375,30 +670,78 @@ router.post("/:id/donate", verifyToken, async (req, res) => {
       });
     }
 
-    const result = await getDB()
-      .collection("donationRequests")
-      .updateOne(
+    const collection = getDB().collection("donationRequests");
+    const requestId = new ObjectId(req.params.id);
+    const assignmentId = new ObjectId().toString();
+
+    const donationRequest = await collection.findOne({
+      _id: requestId,
+      status: "pending",
+      requesterId: { $ne: user._id.toString() },
+    });
+
+    if (!donationRequest) {
+      return res.status(404).json({
+        success: false,
+        message: "Pending donation request not found or already accepted",
+      });
+    }
+
+    const result = await collection.updateOne(
+      {
+        _id: requestId,
+        status: "pending",
+        requesterId: { $ne: user._id.toString() },
+      },
+      {
+        $set: {
+          donorId: user._id.toString(),
+          donorName: user.name,
+          donorEmail: user.email,
+          assignmentId,
+          status: "inprogress",
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(409).json({
+        success: false,
+        message: "This donation request has already been accepted",
+      });
+    }
+
+    try {
+      await getDB()
+        .collection("donationHistory")
+        .insertOne(
+          createDonationHistory(
+            donationRequest,
+            user,
+            assignmentId
+          )
+        );
+    } catch (error) {
+      await collection.updateOne(
         {
-          _id: new ObjectId(req.params.id),
-          status: "pending",
-          requesterId: { $ne: user._id.toString() },
+          _id: requestId,
+          assignmentId,
+          status: "inprogress",
         },
         {
           $set: {
-            donorId: user._id.toString(),
-            donorName: user.name,
-            donorEmail: user.email,
-            status: "inprogress",
+            donorId: null,
+            donorName: null,
+            donorEmail: null,
+            assignmentId: null,
+            status: "pending",
             updatedAt: new Date(),
           },
         }
       );
 
-    if (result.matchedCount === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Pending donation request not found or already accepted",
-      });
+      throw error;
     }
 
     res.status(200).json({
@@ -474,7 +817,11 @@ router.patch("/manage/:id/status", verifyToken, async (req, res) => {
           newStatus === "inprogress" &&
           Boolean(donationRequest.donorId)) ||
         (donationRequest.status === "inprogress" &&
-          ["done", "canceled", "pending"].includes(newStatus));
+          ["done", "canceled"].includes(newStatus)) ||
+        (["inprogress", "done", "canceled"].includes(
+          donationRequest.status
+        ) &&
+          newStatus === "pending");
 
       if (validAdminTransition === false) {
         return res.status(400).json({
@@ -493,6 +840,7 @@ router.patch("/manage/:id/status", verifyToken, async (req, res) => {
       updateFields.donorId = null;
       updateFields.donorName = null;
       updateFields.donorEmail = null;
+      updateFields.assignmentId = null;
     }
 
     const result = await collection.updateOne(
@@ -510,6 +858,16 @@ router.patch("/manage/:id/status", verifyToken, async (req, res) => {
         success: false,
         message: "Donation request status has changed. Please try again",
       });
+    }
+
+    if (donationRequest.donorId) {
+      await updateDonationHistory(
+        donationRequest,
+        user.role === "admin" && newStatus === "pending"
+          ? "canceled"
+          : newStatus,
+        donationRequest.assignmentId
+      );
     }
 
     res.status(200).json({
@@ -558,6 +916,7 @@ router.patch("/manage/:id", verifyToken, async (req, res) => {
       .updateOne(
         {
           _id: new ObjectId(req.params.id),
+          status: { $in: editableStatuses },
         },
         {
           $set: {
@@ -570,7 +929,7 @@ router.patch("/manage/:id", verifyToken, async (req, res) => {
     if (result.matchedCount === 0) {
       return res.status(404).json({
         success: false,
-        message: "Donation request not found",
+        message: "Donation request not found or cannot be edited in its current status",
       });
     }
 
@@ -660,11 +1019,28 @@ router.patch("/:id/status", verifyToken, async (req, res) => {
       });
     }
 
+    const requestId = new ObjectId(req.params.id);
+
+    const donationRequest = await getDB()
+      .collection("donationRequests")
+      .findOne({
+        _id: requestId,
+        donorId: user._id.toString(),
+        status: "inprogress",
+      });
+
+    if (!donationRequest) {
+      return res.status(404).json({
+        success: false,
+        message: "Assigned inprogress donation request not found",
+      });
+    }
+
     const result = await getDB()
       .collection("donationRequests")
       .updateOne(
         {
-          _id: new ObjectId(req.params.id),
+          _id: requestId,
           donorId: user._id.toString(),
           status: "inprogress",
         },
@@ -677,11 +1053,17 @@ router.patch("/:id/status", verifyToken, async (req, res) => {
       );
 
     if (result.matchedCount === 0) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: "Assigned inprogress donation request not found",
+        message: "Donation request status has changed. Please try again",
       });
     }
+
+    await updateDonationHistory(
+      donationRequest,
+      newStatus,
+      donationRequest.assignmentId
+    );
 
     res.status(200).json({
       success: true,
@@ -730,7 +1112,7 @@ router.patch("/:id", verifyToken, async (req, res) => {
         {
           _id: new ObjectId(req.params.id),
           requesterId: user._id.toString(),
-          status: "pending",
+          status: { $in: editableStatuses },
         },
         {
           $set: {
@@ -743,7 +1125,7 @@ router.patch("/:id", verifyToken, async (req, res) => {
     if (result.matchedCount === 0) {
       return res.status(404).json({
         success: false,
-        message: "Pending donation request not found",
+        message: "Donation request not found or cannot be edited in its current status",
       });
     }
 
