@@ -76,6 +76,91 @@ const getDashboardStats = async () => {
   };
 };
 
+const getDonationStatusChart = async () => {
+  const db = getDB();
+
+  const result = await db.collection("donationRequests").aggregate([
+    {
+      $group: {
+        _id: "$status",
+        count: {
+          $sum: 1,
+        },
+      },
+    },
+  ]).toArray();
+
+  const statuses = ["pending", "inprogress", "done", "canceled"];
+
+  return statuses.map((status) => ({
+    status,
+    count: result.find((item) => item._id === status)?.count || 0,
+  }));
+};
+
+const getMonthlyDonationChart = async () => {
+  const db = getDB();
+
+  const now = new Date();
+  const startDate = new Date(
+    now.getFullYear(),
+    now.getMonth() - 5,
+    1
+  );
+
+  const result = await db.collection("donationRequests").aggregate([
+    {
+      $match: {
+        createdAt: {
+          $gte: startDate,
+          $lte: now,
+        },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: {
+            format: "%Y-%m",
+            date: "$createdAt",
+            timezone: "Asia/Dhaka",
+          },
+        },
+        total: {
+          $sum: 1,
+        },
+      },
+    },
+    {
+      $sort: {
+        _id: 1,
+      },
+    },
+  ]).toArray();
+
+  const months = [];
+
+  for (let index = 5; index >= 0; index--) {
+    const date = new Date(
+      now.getFullYear(),
+      now.getMonth() - index,
+      1
+    );
+
+    const monthKey = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+    ].join("-");
+
+    months.push({
+      month: monthKey,
+      total: result.find((item) => item._id === monthKey)?.total || 0,
+    });
+  }
+
+  return months;
+};
+
 router.get("/stats", verifyToken, async (req, res) => {
   try {
     const admin = await getAdmin(req.user.sub);
@@ -122,6 +207,64 @@ router.get("/volunteer-stats", verifyToken, async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to fetch volunteer dashboard statistics",
+    });
+  }
+});
+
+router.get("/charts", verifyToken, async (req, res) => {
+  try {
+    const admin = await getAdmin(req.user.sub);
+
+    if (!admin) {
+      return res.status(403).json({
+        success: false,
+        message: "Only active admins can access dashboard charts",
+      });
+    }
+
+    const [donationStatus, monthlyRequests] = await Promise.all([
+      getDonationStatusChart(),
+      getMonthlyDonationChart(),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      charts: {
+        donationStatus,
+        monthlyRequests,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch dashboard charts",
+    });
+  }
+});
+
+router.get("/volunteer-charts", verifyToken, async (req, res) => {
+  try {
+    const volunteer = await getVolunteer(req.user.sub);
+
+    if (!volunteer) {
+      return res.status(403).json({
+        success: false,
+        message: "Only active volunteers can access dashboard charts",
+      });
+    }
+
+    const donationStatus = await getDonationStatusChart();
+
+    res.status(200).json({
+      success: true,
+      charts: {
+        donationStatus,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch volunteer dashboard charts",
     });
   }
 });

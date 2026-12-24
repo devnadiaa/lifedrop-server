@@ -1,11 +1,21 @@
 import express from "express";
 import { ObjectId } from "mongodb";
 import PDFDocument from "pdfkit";
+import { existsSync } from "fs";
+import { dirname, resolve } from "path";
+import { fileURLToPath } from "url";
 import { getDB } from "../config/db.js";
 import { verifyToken } from "../middleware/verifyToken.js";
 import stripe from "../config/stripe.js";
 
 const router = express.Router();
+
+const currentDirectory = dirname(fileURLToPath(import.meta.url));
+
+const logoPath = resolve(
+  currentDirectory,
+  "../../../lifedrop-client/public/lifedrop-logo.png"
+);
 
 router.post("/checkout", verifyToken, async (req, res) => {
   let paymentId;
@@ -272,18 +282,29 @@ router.get("/:paymentId/receipt", verifyToken, async (req, res) => {
     }
 
     const receiptDate = payment.paidAt || payment.createdAt;
-    const formattedDate = new Date(receiptDate).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
 
-    const amount = `${payment.currency.toUpperCase()} ${payment.amount.toFixed(2)}`;
+    const formattedDate = new Date(receiptDate).toLocaleDateString(
+      "en-US",
+      {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }
+    );
+
+    const amount = `${(payment.currency || "USD").toUpperCase()} ${Number(
+      payment.amount
+    ).toFixed(2)}`;
 
     const doc = new PDFDocument({
       size: "A4",
-      margin: 55,
+      margin: 0,
     });
+
+    const pageWidth = doc.page.width;
+    const pageHeight = doc.page.height;
+    const left = 55;
+    const contentWidth = pageWidth - 110;
 
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
@@ -306,62 +327,155 @@ router.get("/:paymentId/receipt", verifyToken, async (req, res) => {
 
     doc.pipe(res);
 
-    doc
-      .fontSize(28)
-      .fillColor("#C8102E")
-      .text("LifeDrop", {
+    doc.rect(0, 0, pageWidth, 215).fill("#C8102E");
+
+    doc.roundedRect(
+      pageWidth / 2 - 125,
+      25,
+      250,
+      82,
+      12
+    ).fill("#FFFFFF");
+
+    if (existsSync(logoPath)) {
+      doc.image(logoPath, pageWidth / 2 - 122.5, 25, {
+         fit: [245, 82],
         align: "center",
+        valign: "center",
       });
+    } else {
+      doc
+        .fontSize(27)
+        .fillColor("#C8102E")
+        .text("LifeDrop", 0, 53, {
+          width: pageWidth,
+          align: "center",
+        });
+    }
 
     doc
-      .moveDown(0.4)
-      .fontSize(12)
-      .fillColor("#555555")
-      .text("Blood Donation Support", {
-        align: "center",
-      });
-
-    doc
-      .moveDown(1.5)
       .fontSize(22)
-      .fillColor("#252525")
-      .text("Payment Receipt", {
+      .fillColor("#FFFFFF")
+      .text("PAYMENT RECEIPT", 0, 120, {
+        width: pageWidth,
+        align: "center",
+        characterSpacing: 1,
+      });
+
+    doc
+      .fontSize(10)
+      .fillColor("#FFE5E9")
+      .text("Blood Donation Support", 0, 153, {
+        width: pageWidth,
         align: "center",
       });
 
-    doc.moveDown(1.5);
+    doc
+      .roundedRect(left, 185, contentWidth, 590, 14)
+      .fill("#FFFFFF");
 
     doc
-      .fontSize(12)
-      .fillColor("#252525")
-      .text(`Receipt Number: ${payment._id}`)
-      .moveDown(0.7)
-      .text(`Donor Name: ${payment.userName}`)
-      .moveDown(0.7)
-      .text(`Email: ${payment.userEmail}`)
-      .moveDown(0.7)
-      .text(`Payment Date: ${formattedDate}`)
-      .moveDown(0.7)
-      .text(`Payment Status: Completed`)
-      .moveDown(0.7)
-      .text(`Payment Amount: ${amount}`);
-
-    doc.moveDown(2);
+      .roundedRect(pageWidth / 2 - 75, 230, 150, 30, 15)
+      .fill("#E7F7ED");
 
     doc
-      .fontSize(11)
+      .fontSize(10)
+      .fillColor("#16834A")
+      .text("✓  PAYMENT SUCCESSFUL", pageWidth / 2 - 75, 239, {
+        width: 150,
+        align: "center",
+      });
+
+    doc
+      .fontSize(10)
+      .fillColor("#777777")
+      .text("TOTAL CONTRIBUTION", left, 290, {
+        width: contentWidth,
+        align: "center",
+      });
+
+    doc
+      .fontSize(34)
       .fillColor("#C8102E")
-      .text("Thank you for supporting LifeDrop!", {
+      .text(amount, left, 315, {
+        width: contentWidth,
         align: "center",
       });
 
     doc
-      .moveDown(0.5)
+      .moveTo(left + 20, 385)
+      .lineTo(pageWidth - left - 20, 385)
+      .lineWidth(1)
+      .strokeColor("#EEEEEE")
+      .stroke();
+
+    doc
+      .fontSize(15)
+      .fillColor("#252525")
+      .text("Donor Information", left + 20, 415);
+
+    const details = [
+      ["Donor Name", payment.userName || "LifeDrop Donor"],
+      ["Email Address", payment.userEmail || "Not available"],
+      ["Receipt Number", payment._id.toString()],
+      ["Payment Date", formattedDate],
+      ["Payment Status", "Completed"],
+    ];
+
+    let rowY = 460;
+
+    details.forEach(([label, value], index) => {
+      doc
+        .fontSize(10)
+        .fillColor("#777777")
+        .text(label, left + 20, rowY, {
+          width: 160,
+        });
+
+      doc
+        .fontSize(10)
+        .fillColor(index === 4 ? "#16834A" : "#252525")
+        .text(value, left + 180, rowY, {
+          width: contentWidth - 220,
+          align: "right",
+        });
+
+      rowY += 47;
+
+      if (index < details.length - 1) {
+        doc
+          .moveTo(left + 20, rowY - 17)
+          .lineTo(pageWidth - left - 20, rowY - 17)
+          .lineWidth(0.5)
+          .strokeColor("#EEEEEE")
+          .stroke();
+      }
+    });
+
+    doc
+      .roundedRect(left + 20, 710, contentWidth - 40, 42, 8)
+      .fill("#FFF1F3");
+
+    doc
+      .fontSize(10)
+      .fillColor("#C8102E")
+      .text("Thank you for supporting LifeDrop!", left + 30, 725, {
+        width: contentWidth - 60,
+        align: "center",
+      });
+
+    doc
       .fontSize(9)
       .fillColor("#777777")
-      .text("Your support helps connect blood donors with people in need.", {
-        align: "center",
-      });
+      .text(
+        "Your support helps connect blood donors with people in need.",
+        left,
+        795,
+        {
+          width: contentWidth,
+          align: "center",
+        }
+      );
 
     doc.end();
   } catch (error) {
