@@ -19,7 +19,7 @@ const app = express();
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     credentials: true,
   })
 );
@@ -28,35 +28,35 @@ app.get("/", (req, res) => {
   res.send("LifeDrop Server is Running!");
 });
 
-const PORT = process.env.PORT || 5000;
+await connectDB();
 
-const startServer = async () => {
-  await connectDB();
+const auth = createAuth();
 
-  const auth = createAuth();
+app.all("/api/auth/*splat", toNodeHandler(auth));
 
-  app.all("/api/auth/*splat", toNodeHandler(auth));
+app.use(
+  "/api/stripe",
+  express.raw({ type: "application/json" }),
+  stripeWebhookRoutes
+);
 
-  app.use(
-    "/api/stripe",
-    express.raw({ type: "application/json" }),
-    stripeWebhookRoutes
-  );
+app.use(express.json());
 
-  app.use(express.json());
+app.use("/api/private", privateRoutes);
+app.use("/api/donation-requests", donationRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/donors", donorRoutes);
+app.use("/api/funding", fundingRoutes);
+app.use("/api/ai", aiChatbotRoutes);
+app.use("/api/contact", contactRoutes);
+app.use("/api/volunteer-applications", volunteerApplicationRoutes);
 
-  app.use("/api/private", privateRoutes);
-  app.use("/api/donation-requests", donationRoutes);
-  app.use("/api/admin", adminRoutes);
-  app.use("/api/donors", donorRoutes);
-  app.use("/api/funding", fundingRoutes);
-  app.use("/api/ai", aiChatbotRoutes);
-  app.use("/api/contact", contactRoutes);
-  app.use("/api/volunteer-applications", volunteerApplicationRoutes);
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
 
   app.listen(PORT, () => {
     console.log(`LifeDrop Server is running on port ${PORT}`);
   });
-};
+}
 
-startServer();
+export default app;

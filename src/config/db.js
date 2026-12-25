@@ -4,26 +4,35 @@ import { MongoClient } from "mongodb";
 const mongoURI = process.env.MONGODB_URI;
 
 if (!mongoURI) {
-  throw new Error("MONGODB_URI is missing from .env file");
+  throw new Error("MONGODB_URI is missing from environment variables");
 }
 
 const client = new MongoClient(mongoURI);
 
 let db;
+let connectionPromise;
 
 const connectDB = async () => {
-  try {
-    await client.connect();
-
-    db = client.db(process.env.DB_NAME);
-
-    console.log("MongoDB Connected Successfully");
-
+  if (db) {
     return db;
-  } catch (error) {
-    console.error("MongoDB Connection Failed:", error.message);
-    process.exit(1);
   }
+
+  if (!connectionPromise) {
+    connectionPromise = client
+      .connect()
+      .then(() => {
+        db = client.db(process.env.DB_NAME);
+        console.log("MongoDB Connected Successfully");
+        return db;
+      })
+      .catch((error) => {
+        connectionPromise = null;
+        console.error("MongoDB Connection Failed:", error.message);
+        throw error;
+      });
+  }
+
+  return connectionPromise;
 };
 
 const getDB = () => {
