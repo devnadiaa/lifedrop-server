@@ -4,6 +4,8 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { getDB, client } from "./db.js";
 
+const isProduction = process.env.NODE_ENV === "production";
+
 const createAuth = () => {
   const db = getDB();
 
@@ -49,6 +51,14 @@ const createAuth = () => {
           type: "string",
           required: false,
         },
+      },
+    },
+
+    advanced: {
+      defaultCookieAttributes: {
+        sameSite: isProduction ? "none" : "lax",
+        secure: isProduction,
+        httpOnly: true,
       },
     },
 
