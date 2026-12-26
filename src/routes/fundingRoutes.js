@@ -193,21 +193,17 @@ router.get("/all-history", verifyToken, async (req, res) => {
       status: "active",
     });
 
-    if (!user) {
+    if (!user || user.role !== "admin") {
       return res.status(403).json({
         success: false,
-        message: "Only active users can view funding history",
+        message: "Only active admins can view all funding history",
       });
     }
 
     const page = Number.parseInt(req.query.page, 10) || 1;
     const limit = Number.parseInt(req.query.limit, 10) || 10;
 
-    if (
-      page < 1 ||
-      limit < 1 ||
-      limit > 50
-    ) {
+    if (page < 1 || limit < 1 || limit > 50) {
       return res.status(400).json({
         success: false,
         message: "Invalid page or limit",
@@ -222,23 +218,60 @@ router.get("/all-history", verifyToken, async (req, res) => {
 
     const total = await dbPayments.countDocuments(filter);
 
+    const fundingResult = await dbPayments
+      .aggregate([
+        { $match: filter },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: "$amount" },
+          },
+        },
+      ])
+      .toArray();
+
+    const totalFunding = fundingResult[0]?.total || 0;
+
     const payments = await dbPayments
-      .find(filter)
-      .project({
-        userId: 0,
-        userEmail: 0,
-        paymentIntentId: 0,
-        sessionId: 0,
-        amountInCents: 0,
-      })
-      .sort({ paidAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
+      .aggregate([
+        { $match: filter },
+        { $sort: { paidAt: -1 } },
+        { $skip: (page - 1) * limit },
+        { $limit: limit },
+        {
+          $lookup: {
+            from: "user",
+            localField: "userId",
+            foreignField: "_id",
+            as: "donor",
+          },
+        },
+        {
+          $addFields: {
+            userImage: {
+              $ifNull: [
+                { $arrayElemAt: ["$donor.image", 0] },
+                null,
+              ],
+            },
+          },
+        },
+        {
+          $project: {
+            userId: 0,
+            paymentIntentId: 0,
+            sessionId: 0,
+            amountInCents: 0,
+            donor: 0,
+          },
+        },
+      ])
       .toArray();
 
     res.status(200).json({
       success: true,
       total,
+      totalFunding,
       page,
       limit,
       totalPages: Math.ceil(total / limit),
@@ -302,7 +335,6 @@ router.get("/:paymentId/receipt", verifyToken, async (req, res) => {
     });
 
     const pageWidth = doc.page.width;
-    const pageHeight = doc.page.height;
     const left = 55;
     const contentWidth = pageWidth - 110;
 
@@ -339,7 +371,7 @@ router.get("/:paymentId/receipt", verifyToken, async (req, res) => {
 
     if (existsSync(logoPath)) {
       doc.image(logoPath, pageWidth / 2 - 122.5, 25, {
-         fit: [245, 82],
+        fit: [245, 82],
         align: "center",
         valign: "center",
       });
