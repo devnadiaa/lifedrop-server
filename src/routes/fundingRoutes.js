@@ -74,7 +74,7 @@ router.post("/checkout", verifyToken, async (req, res) => {
     paymentId = result.insertedId;
 
     const session = await stripe.checkout.sessions.create({
-      allowed_payment_method_types: ["card"],
+      payment_method_types: ["card"],
       mode: "payment",
       customer_email: user.email,
       client_reference_id: user._id.toString(),
