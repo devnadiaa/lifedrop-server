@@ -5,6 +5,8 @@ import { verifyToken } from "../middleware/verifyToken.js";
 
 const router = express.Router();
 
+const TIMEZONE = "Asia/Dhaka";
+
 const getAdmin = async (userId) => {
   const db = getDB();
 
@@ -98,13 +100,204 @@ const getDonationStatusChart = async () => {
   }));
 };
 
+const getDhakaDateParts = (date) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+
+  return {
+    year: Number(parts.find((part) => part.type === "year").value),
+    month: Number(parts.find((part) => part.type === "month").value),
+    day: Number(parts.find((part) => part.type === "day").value),
+  };
+};
+
+const getDhakaDateKey = (date) => {
+  const { year, month, day } = getDhakaDateParts(date);
+
+  return [
+    year,
+    String(month).padStart(2, "0"),
+    String(day).padStart(2, "0"),
+  ].join("-");
+};
+
+const getDhakaMidnightUTC = (year, month, day) => {
+  return new Date(Date.UTC(year, month - 1, day) - 6 * 60 * 60 * 1000);
+};
+
+const getDailyDonationChart = async () => {
+  const db = getDB();
+
+  const now = new Date();
+  const today = getDhakaDateParts(now);
+
+  const todayUTC = Date.UTC(
+    today.year,
+    today.month - 1,
+    today.day
+  );
+
+  const startUTC = todayUTC - 6 * 24 * 60 * 60 * 1000;
+  const startDate = new Date(startUTC);
+  const endDate = getDhakaMidnightUTC(
+    today.year,
+    today.month,
+    today.day
+  );
+
+  const result = await db.collection("donationRequests").aggregate([
+    {
+      $match: {
+        createdAt: {
+          $gte: startDate,
+          $lt: new Date(endDate.getTime() + 7 * 24 * 60 * 60 * 1000),
+        },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: {
+            format: "%Y-%m-%d",
+            date: "$createdAt",
+            timezone: TIMEZONE,
+          },
+        },
+        total: {
+          $sum: 1,
+        },
+      },
+    },
+    {
+      $sort: {
+        _id: 1,
+      },
+    },
+  ]).toArray();
+
+  const dailyRequests = [];
+
+  for (let index = 0; index <= 6; index++) {
+    const date = new Date(startUTC + index * 24 * 60 * 60 * 1000);
+
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth() + 1;
+    const day = date.getUTCDate();
+
+    const dateKey = [
+      year,
+      String(month).padStart(2, "0"),
+      String(day).padStart(2, "0"),
+    ].join("-");
+
+    dailyRequests.push({
+      date: dateKey,
+      total: result.find((item) => item._id === dateKey)?.total || 0,
+    });
+  }
+
+  return dailyRequests;
+};
+
+const getWeeklyDonationChart = async () => {
+  const db = getDB();
+
+  const now = new Date();
+  const today = getDhakaDateParts(now);
+
+  const todayUTC = Date.UTC(
+    today.year,
+    today.month - 1,
+    today.day
+  );
+
+  const currentDay = new Date(todayUTC).getUTCDay();
+  const daysSinceMonday = (currentDay + 6) % 7;
+
+  const currentMondayUTC =
+    todayUTC - daysSinceMonday * 24 * 60 * 60 * 1000;
+
+  const firstMondayUTC =
+    currentMondayUTC - 7 * 7 * 24 * 60 * 60 * 1000;
+
+  const startDate = new Date(firstMondayUTC - 6 * 60 * 60 * 1000);
+
+  const result = await db.collection("donationRequests").aggregate([
+    {
+      $match: {
+        createdAt: {
+          $gte: startDate,
+          $lte: now,
+        },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: {
+            format: "%Y-%m-%d",
+            date: {
+              $dateTrunc: {
+                date: "$createdAt",
+                unit: "week",
+                startOfWeek: "monday",
+                timezone: TIMEZONE,
+              },
+            },
+            timezone: TIMEZONE,
+          },
+        },
+        total: {
+          $sum: 1,
+        },
+      },
+    },
+    {
+      $sort: {
+        _id: 1,
+      },
+    },
+  ]).toArray();
+
+  const weeklyRequests = [];
+
+  for (let index = 0; index < 8; index++) {
+    const weekDate = new Date(
+      firstMondayUTC + index * 7 * 24 * 60 * 60 * 1000
+    );
+
+    const year = weekDate.getUTCFullYear();
+    const month = weekDate.getUTCMonth() + 1;
+    const day = weekDate.getUTCDate();
+
+    const weekKey = [
+      year,
+      String(month).padStart(2, "0"),
+      String(day).padStart(2, "0"),
+    ].join("-");
+
+    weeklyRequests.push({
+      week: weekKey,
+      total: result.find((item) => item._id === weekKey)?.total || 0,
+    });
+  }
+
+  return weeklyRequests;
+};
+
 const getMonthlyDonationChart = async () => {
   const db = getDB();
 
   const now = new Date();
-  const startDate = new Date(
-    now.getFullYear(),
-    now.getMonth() - 5,
+  const today = getDhakaDateParts(now);
+
+  const startDate = getDhakaMidnightUTC(
+    today.year,
+    today.month - 5,
     1
   );
 
@@ -123,7 +316,7 @@ const getMonthlyDonationChart = async () => {
           $dateToString: {
             format: "%Y-%m",
             date: "$createdAt",
-            timezone: "Asia/Dhaka",
+            timezone: TIMEZONE,
           },
         },
         total: {
@@ -142,14 +335,12 @@ const getMonthlyDonationChart = async () => {
 
   for (let index = 5; index >= 0; index--) {
     const date = new Date(
-      now.getFullYear(),
-      now.getMonth() - index,
-      1
+      Date.UTC(today.year, today.month - 1 - index, 1)
     );
 
     const monthKey = [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, "0"),
+      date.getUTCFullYear(),
+      String(date.getUTCMonth() + 1).padStart(2, "0"),
     ].join("-");
 
     months.push({
@@ -222,8 +413,15 @@ router.get("/charts", verifyToken, async (req, res) => {
       });
     }
 
-    const [donationStatus, monthlyRequests] = await Promise.all([
+    const [
+      donationStatus,
+      dailyRequests,
+      weeklyRequests,
+      monthlyRequests,
+    ] = await Promise.all([
       getDonationStatusChart(),
+      getDailyDonationChart(),
+      getWeeklyDonationChart(),
       getMonthlyDonationChart(),
     ]);
 
@@ -231,6 +429,8 @@ router.get("/charts", verifyToken, async (req, res) => {
       success: true,
       charts: {
         donationStatus,
+        dailyRequests,
+        weeklyRequests,
         monthlyRequests,
       },
     });
