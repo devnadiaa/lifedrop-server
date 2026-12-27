@@ -1,12 +1,27 @@
 # 🩸 LifeDrop — Backend API
 
-\<p align="center">   \<strong>Powering LifeDrop with Secure APIs, Authentication, and Database Management.\</strong> \</p>
+<p align="center">
+  <strong>Powering LifeDrop with Secure APIs, Authentication, and Database Management.</strong>
+</p>
 
-\<p align="center">   A RESTful backend service built to support a modern blood donation platform. \</p>
+<p align="center">
+  A RESTful backend service built to support a modern blood donation platform.
+</p>
 
-\<p align="center">   \<a href="[https://lifedrop-client-teal.vercel.app/](https://lifedrop-client-teal.vercel.app/)">🌐 Live Application\</a> •   \<a href="[https://lifedrop-server-sepia.vercel.app/](https://lifedrop-server-sepia.vercel.app/)">Backend API\</a> •   \<a href="[https://github.com/devnadiaa/lifedrop-client](https://github.com/devnadiaa/lifedrop-client)">Frontend Repository\</a> •   \<a href="[https://github.com/devnadiaa/lifedrop-server](https://github.com/devnadiaa/lifedrop-server)">Backend Repository\</a> \</p>
+<p align="center">
+  <a href="https://lifedrop-client-teal.vercel.app/">🌐 Live Application</a> •
+  <a href="https://lifedrop-server-sepia.vercel.app/">Backend API</a> •
+  <a href="https://github.com/devnadiaa/lifedrop-client">Frontend Repository</a> •
+  <a href="https://github.com/devnadiaa/lifedrop-server">Backend Repository</a>
+</p>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/Node.js-Runtime-339933?style=for-the-badge&logo=node.js&logoColor=white](https://img.shields.io/badge/Node.js-Runtime-339933?style=for-the-badge\&logo=node.js\&logoColor=white)" alt="Node.js" />   \<img src="[https://img.shields.io/badge/Express.js-5.3.0-black?style=for-the-badge&logo=express](https://img.shields.io/badge/Express.js-5.3.0-black?style=for-the-badge\&logo=express)" alt="Express.js" />   \<img src="[https://img.shields.io/badge/MongoDB-Database-47A248?style=for-the-badge&logo=mongodb&logoColor=white](https://img.shields.io/badge/MongoDB-Database-47A248?style=for-the-badge\&logo=mongodb\&logoColor=white)" alt="MongoDB" />   \<img src="[https://img.shields.io/badge/Better_Auth-Authentication-orange?style=for-the-badge](https://img.shields.io/badge/Better_Auth-Authentication-orange?style=for-the-badge)" alt="Better Auth" />   \<img src="[https://img.shields.io/badge/Deployment-Vercel-black?style=for-the-badge&logo=vercel](https://img.shields.io/badge/Deployment-Vercel-black?style=for-the-badge\&logo=vercel)" alt="Vercel" /> \</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-Runtime-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express.js-5-black?style=for-the-badge&logo=express" alt="Express.js" />
+  <img src="https://img.shields.io/badge/MongoDB-Database-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/Better_Auth-Authentication-orange?style=for-the-badge" alt="Better Auth" />
+  <img src="https://img.shields.io/badge/Deployment-Vercel-black?style=for-the-badge&logo=vercel" alt="Vercel" />
+</p>
 
 ---
 
@@ -34,12 +49,12 @@ The main purpose of the backend is to:
 
 ## 🌐 Live Application & Repositories
 
-| Resource            | Link                                                              |
-| ------------------- | ----------------------------------------------------------------- |
-| Live Frontend       | [LifeDrop Website](https://lifedrop-client-teal.vercel.app/)      |
-| Backend API         | [LifeDrop Backend](https://lifedrop-server-sepia.vercel.app/)     |
+| Resource | Link |
+|---|---|
+| Live Frontend | [LifeDrop Website](https://lifedrop-client-teal.vercel.app/) |
+| Backend API | [LifeDrop Backend](https://lifedrop-server-sepia.vercel.app/) |
 | Frontend Repository | [GitHub Repository](https://github.com/devnadiaa/lifedrop-client) |
-| Backend Repository  | [GitHub Repository](https://github.com/devnadiaa/lifedrop-server) |
+| Backend Repository | [GitHub Repository](https://github.com/devnadiaa/lifedrop-server) |
 
 ---
 
@@ -126,19 +141,19 @@ The main purpose of the backend is to:
 
 ## 🛠️ Technology Stack
 
-| Technology                | Purpose                        |
-| ------------------------- | ------------------------------ |
-| Node.js                   | JavaScript runtime             |
-| Express.js 5              | Backend framework              |
-| MongoDB                   | Database                       |
-| Better Auth               | Authentication                 |
+| Technology | Purpose |
+|---|---|
+| Node.js | JavaScript runtime |
+| Express.js 5 | Backend framework |
+| MongoDB | Database |
+| Better Auth | Authentication |
 | Better Auth Mongo Adapter | MongoDB authentication storage |
-| JOSE                      | JWT verification               |
-| Stripe                    | Payment integration            |
-| Google Gemini AI          | AI chatbot                     |
-| PDFKit                    | PDF receipt generation         |
-| CORS                      | Cross-origin resource sharing  |
-| Dotenv                    | Environment configuration      |
+| JOSE | JWT verification |
+| Stripe | Payment integration |
+| Google Gemini AI | AI chatbot |
+| PDFKit | PDF receipt generation |
+| CORS | Cross-origin resource sharing |
+| Dotenv | Environment configuration |
 
 ---
 
@@ -146,23 +161,23 @@ The main purpose of the backend is to:
 
 ### Dependencies
 
-| Package                      | Purpose                         |
-| ---------------------------- | ------------------------------- |
-| `express`                    | REST API development            |
-| `mongodb`                    | MongoDB database operations     |
-| `better-auth`                | Authentication                  |
-| `@better-auth/mongo-adapter` | Better Auth MongoDB adapter     |
-| `jose`                       | JWT verification                |
-| `cors`                       | Cross-origin resource sharing   |
-| `dotenv`                     | Environment variable management |
-| `stripe`                     | Payment integration             |
-| `@google/genai`              | Google Gemini AI integration    |
-| `pdfkit`                     | PDF generation                  |
+| Package | Purpose |
+|---|---|
+| `express` | REST API development |
+| `mongodb` | MongoDB database operations |
+| `better-auth` | Authentication |
+| `@better-auth/mongo-adapter` | Better Auth MongoDB adapter |
+| `jose` | JWT verification |
+| `cors` | Cross-origin resource sharing |
+| `dotenv` | Environment variable management |
+| `stripe` | Payment integration |
+| `@google/genai` | Google Gemini AI integration |
+| `pdfkit` | PDF generation |
 
 ### Development Dependencies
 
-| Package   | Purpose                                     |
-| --------- | ------------------------------------------- |
+| Package | Purpose |
+|---|---|
 | `nodemon` | Automatic server restart during development |
 
 ---
@@ -250,84 +265,84 @@ The backend provides REST API endpoints organized into dedicated route modules.
 
 ### Authentication
 
-| Method      | Endpoint      | Description               |
-| ----------- | ------------- | ------------------------- |
+| Method | Endpoint | Description |
+|---|---|---|
 | Better Auth | `/api/auth/*` | Authentication operations |
 
 ### Profile Management
 
-| Method | Endpoint               | Description           |
-| ------ | ---------------------- | --------------------- |
-| GET    | `/api/private/profile` | Retrieve user profile |
-| PATCH  | `/api/private/profile` | Update user profile   |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/private/profile` | Retrieve user profile |
+| PATCH | `/api/private/profile` | Update user profile |
 
 ### Donation Requests
 
-| Method | Endpoint                                   | Description                   |
-| ------ | ------------------------------------------ | ----------------------------- |
-| GET    | `/api/donation-requests/public`            | Retrieve public requests      |
-| GET    | `/api/donation-requests/manage/all`        | Retrieve all managed requests |
-| GET    | `/api/donation-requests/history`           | Retrieve donation history     |
-| GET    | `/api/donation-requests`                   | Retrieve donation requests    |
-| GET    | `/api/donation-requests/:id`               | Retrieve request details      |
-| POST   | `/api/donation-requests`                   | Create donation request       |
-| POST   | `/api/donation-requests/:id/donate`        | Submit donation information   |
-| PATCH  | `/api/donation-requests/manage/:id/status` | Update managed request status |
-| PATCH  | `/api/donation-requests/manage/:id`        | Update managed request        |
-| DELETE | `/api/donation-requests/manage/:id`        | Delete managed request        |
-| PATCH  | `/api/donation-requests/:id/status`        | Update request status         |
-| PATCH  | `/api/donation-requests/:id`               | Update donation request       |
-| DELETE | `/api/donation-requests/:id`               | Delete donation request       |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/donation-requests/public` | Retrieve public requests |
+| GET | `/api/donation-requests/manage/all` | Retrieve all managed requests |
+| GET | `/api/donation-requests/history` | Retrieve donation history |
+| GET | `/api/donation-requests` | Retrieve donation requests |
+| GET | `/api/donation-requests/:id` | Retrieve request details |
+| POST | `/api/donation-requests` | Create donation request |
+| POST | `/api/donation-requests/:id/donate` | Submit donation information |
+| PATCH | `/api/donation-requests/manage/:id/status` | Update managed request status |
+| PATCH | `/api/donation-requests/manage/:id` | Update managed request |
+| DELETE | `/api/donation-requests/manage/:id` | Delete managed request |
+| PATCH | `/api/donation-requests/:id/status` | Update request status |
+| PATCH | `/api/donation-requests/:id` | Update donation request |
+| DELETE | `/api/donation-requests/:id` | Delete donation request |
 
 ### Donor Search
 
-| Method | Endpoint             | Description         |
-| ------ | -------------------- | ------------------- |
-| GET    | `/api/donors/search` | Search blood donors |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/donors/search` | Search blood donors |
 
 ### Admin Management
 
-| Method | Endpoint                      | Description                   |
-| ------ | ----------------------------- | ----------------------------- |
-| GET    | `/api/admin/stats`            | Retrieve dashboard statistics |
-| GET    | `/api/admin/volunteer-stats`  | Retrieve volunteer statistics |
-| GET    | `/api/admin/charts`           | Retrieve dashboard chart data |
-| GET    | `/api/admin/volunteer-charts` | Retrieve volunteer chart data |
-| GET    | `/api/admin/contact-messages` | Retrieve contact messages     |
-| GET    | `/api/admin/users`            | Retrieve users                |
-| PATCH  | `/api/admin/users/:id/status` | Update account status         |
-| PATCH  | `/api/admin/users/:id/role`   | Update user role              |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/admin/stats` | Retrieve dashboard statistics |
+| GET | `/api/admin/volunteer-stats` | Retrieve volunteer statistics |
+| GET | `/api/admin/charts` | Retrieve dashboard chart data |
+| GET | `/api/admin/volunteer-charts` | Retrieve volunteer chart data |
+| GET | `/api/admin/contact-messages` | Retrieve contact messages |
+| GET | `/api/admin/users` | Retrieve users |
+| PATCH | `/api/admin/users/:id/status` | Update account status |
+| PATCH | `/api/admin/users/:id/role` | Update user role |
 
 ### Funding & Payments
 
-| Method | Endpoint                          | Description                   |
-| ------ | --------------------------------- | ----------------------------- |
-| POST   | `/api/funding/checkout`           | Create checkout session       |
-| GET    | `/api/funding/history`            | Retrieve funding history      |
-| GET    | `/api/funding/all-history`        | Retrieve all funding records  |
-| GET    | `/api/funding/:paymentId/receipt` | Generate payment receipt      |
-| POST   | `/api/stripe/webhook`             | Receive Stripe webhook events |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/funding/checkout` | Create checkout session |
+| GET | `/api/funding/history` | Retrieve funding history |
+| GET | `/api/funding/all-history` | Retrieve all funding records |
+| GET | `/api/funding/:paymentId/receipt` | Generate payment receipt |
+| POST | `/api/stripe/webhook` | Receive Stripe webhook events |
 
 ### AI Chatbot
 
-| Method | Endpoint       | Description          |
-| ------ | -------------- | -------------------- |
-| POST   | `/api/ai/chat` | Send chatbot message |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/ai/chat` | Send chatbot message |
 
 ### Contact Management
 
-| Method | Endpoint       | Description            |
-| ------ | -------------- | ---------------------- |
-| POST   | `/api/contact` | Submit contact message |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/contact` | Submit contact message |
 
 ### Volunteer Applications
 
-| Method | Endpoint                                     | Description                   |
-| ------ | -------------------------------------------- | ----------------------------- |
-| POST   | `/api/volunteer-applications`                | Submit volunteer application  |
-| GET    | `/api/volunteer-applications/my-application` | Retrieve personal application |
-| GET    | `/api/volunteer-applications`                | Retrieve applications         |
-| PATCH  | `/api/volunteer-applications/:id`            | Update application            |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/volunteer-applications` | Submit volunteer application |
+| GET | `/api/volunteer-applications/my-application` | Retrieve personal application |
+| GET | `/api/volunteer-applications` | Retrieve applications |
+| PATCH | `/api/volunteer-applications/:id` | Update application |
 
 **Note:** Access to protected endpoints depends on authentication and authorization requirements.
 
@@ -337,14 +352,14 @@ The backend provides REST API endpoints organized into dedicated route modules.
 
 LifeDrop uses MongoDB to store and manage application data.
 
-| Collection              | Purpose                               |
-| ----------------------- | ------------------------------------- |
-| `user`                  | User accounts and profile information |
-| `donationRequests`      | Blood donation requests               |
-| `donationHistory`       | Donation activity records             |
-| `volunteerApplications` | Volunteer applications                |
-| `payments`              | Funding and payment records           |
-| `contactMessages`       | Contact form submissions              |
+| Collection | Purpose |
+|---|---|
+| `user` | User accounts and profile information |
+| `donationRequests` | Blood donation requests |
+| `donationHistory` | Donation activity records |
+| `volunteerApplications` | Volunteer applications |
+| `payments` | Funding and payment records |
+| `contactMessages` | Contact form submissions |
 
 ---
 
@@ -406,28 +421,29 @@ LifeDrop uses authentication and authorization mechanisms to protect backend res
 
 The LifeDrop frontend communicates with the backend through REST API requests.
 
-**Frontend:** Next.js, React, TypeScript
-**Backend:** Node.js, Express.js
+**Frontend:** Next.js, React, TypeScript  
+**Backend:** Node.js, Express.js  
 **Database:** MongoDB
 
 The backend provides the API services required by the frontend for authentication, user management, donation requests, funding, volunteer applications, and other application features.
 
 **Frontend Repository:**
-[https://github.com/devnadiaa/lifedrop-client](https://github.com/devnadiaa/lifedrop-client)
+
+https://github.com/devnadiaa/lifedrop-client
 
 ---
 
 ## 👩‍💻 Developer
 
-\<p align="center">
-&#x20; \<strong>Nadia Akter\</strong>\<br/>
-&#x20; Full Stack Web Development Learner
-\</p>
+<p align="center">
+  <strong>Nadia Akter</strong><br/>
+  Full Stack Web Development Learner
+</p>
 
-\<p align="center">
-&#x20; \<a href="[https://github.com/devnadiaa](https://github.com/devnadiaa)">GitHub\</a> •
-&#x20; \<a href="[https://nadia-portfolio-omega.vercel.app/](https://nadia-portfolio-omega.vercel.app/)">Portfolio\</a>
-\</p>
+<p align="center">
+  <a href="https://github.com/devnadiaa">GitHub</a> •
+  <a href="https://nadia-portfolio-omega.vercel.app/">Portfolio</a>
+</p>
 
 ---
 
@@ -437,6 +453,8 @@ LifeDrop is built with the belief that technology can help make blood donation m
 
 By connecting donors and recipients through a reliable platform, LifeDrop aims to encourage voluntary blood donation and support people in need.
 
-\<h3 align="center">🩸 Give Blood. Save Lives. Be Someone's Hero.\</h3>
+<h3 align="center">🩸 Give Blood. Save Lives. Be Someone's Hero.</h3>
 
-\<p align="center">   Made with ❤️ by Nadia Akter \</p>
+<p align="center">
+  Made with ❤️ by Nadia Akter
+</p>
