@@ -316,9 +316,9 @@ router.get("/:paymentId/receipt", verifyToken, async (req, res) => {
 
     const receiptDate = payment.paidAt || payment.createdAt;
 
-    const formattedDate = new Date(receiptDate).toLocaleDateString(
-      "en-US",
-      {
+    const formattedDate = new Date(receiptDate).toLocaleDateString("en-US", {
+      
+        timeZone: "Asia/Dhaka",
         year: "numeric",
         month: "long",
         day: "numeric",
