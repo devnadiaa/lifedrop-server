@@ -1,5 +1,10 @@
 import "dotenv/config";
+import dns from "node:dns";
 import { MongoClient } from "mongodb";
+
+if (process.env.VERCEL !== "1" && process.env.VERCEL !== "true") {
+  dns.setServers(["1.1.1.1", "1.0.0.1"]);
+}
 
 const mongoURI = process.env.MONGODB_URI;
 
